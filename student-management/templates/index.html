@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0a0f;
+      --surface:  #12121a;
+      --card:     #1a1a26;
+      --border:   #2a2a3d;
+      --accent:   #6c63ff;
+      --accent2:  #ff6584;
+      --accent3:  #43e97b;
+      --text:     #e8e8f0;
+      --muted:    #6b6b8a;
+      --radius:   14px;
+      --shadow:   0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── BACKGROUND ──────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% 20%, rgba(108,99,255,.12) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 90% 80%, rgba(255,101,132,.08) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 24px 60px; }
+
+    /* ── HEADER ──────────────────────────────────── */
+    header {
+      padding: 40px 0 32px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-icon {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: grid; place-items: center; font-size: 22px;
+    }
+    .brand h1 { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; line-height: 1; }
+    .brand span { font-size: .85rem; color: var(--muted); font-weight: 300; }
+
+    /* ── STAT CARDS ──────────────────────────────── */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 16px; margin-bottom: 32px; }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      position: relative; overflow: hidden;
+      transition: transform .2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .stat-card:nth-child(1)::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .stat-card:nth-child(2)::before { background: linear-gradient(90deg, var(--accent3), #38f9d7); }
+    .stat-card:nth-child(3)::before { background: linear-gradient(90deg, var(--accent2), #f093fb); }
+    .stat-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px; }
+    .stat-value { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; }
+
+    /* ── TOOLBAR ─────────────────────────────────── */
+    .toolbar { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .search-wrap { flex: 1; min-width: 240px; position: relative; }
+    .search-wrap input {
+      width: 100%; padding: 12px 16px 12px 44px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: .95rem;
+      outline: none; transition: border-color .2s;
+    }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .search-wrap::before { content: '🔍'; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 16px; }
+
+    .btn {
+      padding: 12px 22px; border-radius: var(--radius); border: none;
+      font-family: 'DM Sans', sans-serif; font-size: .9rem; font-weight: 500;
+      cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #8b5cf6); color: #fff; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(108,99,255,.4); }
+    .btn-danger { background: rgba(255,101,132,.15); color: var(--accent2); border: 1px solid rgba(255,101,132,.3); }
+    .btn-danger:hover { background: rgba(255,101,132,.25); }
+    .btn-edit { background: rgba(108,99,255,.15); color: var(--accent); border: 1px solid rgba(108,99,255,.3); }
+    .btn-edit:hover { background: rgba(108,99,255,.25); }
+    .btn-sm { padding: 7px 14px; font-size: .8rem; border-radius: 8px; }
+
+    /* ── TABLE ───────────────────────────────────── */
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: rgba(108,99,255,.08); }
+    th {
+      padding: 14px 18px; text-align: left;
+      font-family: 'Syne', sans-serif; font-size: .78rem;
+      text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    }
+    tbody tr {
+      border-top: 1px solid var(--border);
+      transition: background .15s;
+    }
+    tbody tr:hover { background: rgba(255,255,255,.025); }
+    td { padding: 14px 18px; font-size: .9rem; }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 20px;
+      font-size: .75rem; font-weight: 500;
+      background: rgba(108,99,255,.2); color: var(--accent);
+    }
+    .cgpa-good  { color: var(--accent3); }
+    .cgpa-avg   { color: #f7c948; }
+    .cgpa-poor  { color: var(--accent2); }
+
+    .actions { display: flex; gap: 8px; }
+    .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty .icon { font-size: 48px; margin-bottom: 12px; }
+
+    /* ── MODAL ───────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(0,0,0,.7); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .modal-overlay.open { display: flex; animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      width: 100%; max-width: 520px;
+      padding: 32px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.6);
+      animation: slideUp .25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    .modal h2 { font-family: 'Syne', sans-serif; font-size: 1.4rem; margin-bottom: 24px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    input, select {
+      padding: 11px 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: .95rem;
+      outline: none; transition: border-color .2s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    select option { background: var(--surface); }
+
+    .modal-actions { display: flex; gap: 12px; margin-top: 24px; justify-content: flex-end; }
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      padding: 11px 22px; border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif; font-size: .9rem; cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+
+    /* ── TOAST ───────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px; z-index: 999;
+      padding: 14px 22px; border-radius: 12px;
+      font-size: .9rem; font-weight: 500;
+      transform: translateY(80px); opacity: 0;
+      transition: all .3s cubic-bezier(.34,1.56,.64,1);
+      pointer-events: none;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: rgba(67,233,123,.15); border: 1px solid rgba(67,233,123,.35); color: var(--accent3); }
+    .toast.error   { background: rgba(255,101,132,.15); border: 1px solid rgba(255,101,132,.35); color: var(--accent2); }
+
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      th:nth-child(3), td:nth-child(3),
+      th:nth-child(5), td:nth-child(5) { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🎓</div>
+      <div>
+        <h1>StudyHub</h1>
+        <span>Student Management System</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">Total Students</div>
+      <div class="stat-value" id="stat-total">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Average CGPA</div>
+      <div class="stat-value" id="stat-cgpa">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Courses</div>
+      <div class="stat-value" id="stat-courses">—</div>
+    </div>
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Search by name, roll no, course…" oninput="debounceSearch()"/>
+    </div>
+    <button class="btn btn-primary" onclick="openModal()">＋ Add Student</button>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student</th>
+          <th>Roll No</th>
+          <th>Course</th>
+          <th>Sem</th>
+          <th>CGPA</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="7"><div class="empty"><div class="icon">⏳</div>Loading…</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">Add New Student</h2>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Full Name *</label>
+        <input type="text" id="f-name" placeholder="Rahul Sharma"/>
+      </div>
+      <div class="form-group">
+        <label>Roll Number *</label>
+        <input type="text" id="f-roll" placeholder="CS2024001"/>
+      </div>
+      <div class="form-group">
+        <label>Email *</label>
+        <input type="email" id="f-email" placeholder="rahul@college.edu"/>
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input type="tel" id="f-phone" placeholder="+91 98765 43210"/>
+      </div>
+      <div class="form-group">
+        <label>Course *</label>
+        <select id="f-course">
+          <option value="">Select Course</option>
+          <option>B.Tech Computer Science</option>
+          <option>B.Tech Electronics</option>
+          <option>B.Tech Mechanical</option>
+          <option>BCA</option>
+          <option>MCA</option>
+          <option>MBA</option>
+          <option>B.Sc Mathematics</option>
+          <option>B.Com</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Semester *</label>
+        <select id="f-semester">
+          <option value="">Select Sem</option>
+          <option>1</option><option>2</option><option>3</option>
+          <option>4</option><option>5</option><option>6</option>
+          <option>7</option><option>8</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>CGPA (0–10)</label>
+        <input type="number" id="f-cgpa" placeholder="8.5" min="0" max="10" step="0.01"/>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStudent()">💾 Save Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '/api';
+let editingId = null;
+let searchTimer = null;
+
+// ── FETCH HELPERS ─────────────────────────────────
+async function apiFetch(path, opts = {}) {
+  const res  = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  return res.json();
+}
+
+// ── TOAST ─────────────────────────────────────────
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── LOAD STATS ────────────────────────────────────
+async function loadStats() {
+  const d = await apiFetch('/stats');
+  if (!d.success) return;
+  document.getElementById('stat-total').textContent   = d.total;
+  document.getElementById('stat-cgpa').textContent    = d.avg_cgpa || '—';
+  document.getElementById('stat-courses').textContent = d.courses.length;
+}
+
+// ── LOAD STUDENTS ─────────────────────────────────
+async function loadStudents(search = '') {
+  const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+  const d  = await apiFetch('/students' + qs);
+  renderTable(d.students || []);
+}
+
+function renderTable(students) {
+  const tbody = document.getElementById('tableBody');
+  if (!students.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="icon">📭</div>No students found</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = students.map((s, i) => `
+    <tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td>
+        <div style="font-weight:500">${s.name}</div>
+        <div style="font-size:.78rem;color:var(--muted)">${s.email}</div>
+      </td>
+      <td><span class="badge">${s.roll_no}</span></td>
+      <td style="font-size:.85rem">${s.course}</td>
+      <td style="text-align:center">${s.semester}</td>
+      <td class="${cgpaClass(s.cgpa)}" style="font-weight:600">${s.cgpa}</td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-edit btn-sm" onclick="openModal(${s.id})">✏️ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id},'${s.name}')">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function cgpaClass(v) {
+  if (v >= 8) return 'cgpa-good';
+  if (v >= 6) return 'cgpa-avg';
+  return 'cgpa-poor';
+}
+
+// ── SEARCH ───────────────────────────────────────
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => loadStudents(document.getElementById('searchInput').value), 300);
+}
+
+// ── MODAL ─────────────────────────────────────────
+async function openModal(id = null) {
+  editingId = id;
+  clearForm();
+  document.getElementById('modalTitle').textContent = id ? '✏️ Edit Student' : '➕ Add New Student';
+  if (id) {
+    const d = await apiFetch(`/students/${id}`);
+    if (d.success) fillForm(d.student);
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingId = null;
+}
+
+function clearForm() {
+  ['f-name','f-roll','f-email','f-phone','f-cgpa'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-course').value   = '';
+  document.getElementById('f-semester').value = '';
+}
+
+function fillForm(s) {
+  document.getElementById('f-name').value     = s.name;
+  document.getElementById('f-roll').value     = s.roll_no;
+  document.getElementById('f-email').value    = s.email;
+  document.getElementById('f-phone').value    = s.phone;
+  document.getElementById('f-course').value   = s.course;
+  document.getElementById('f-semester').value = s.semester;
+  document.getElementById('f-cgpa').value     = s.cgpa;
+}
+
+// ── SAVE ──────────────────────────────────────────
+async function saveStudent() {
+  const body = {
+    name:     document.getElementById('f-name').value.trim(),
+    roll_no:  document.getElementById('f-roll').value.trim(),
+    email:    document.getElementById('f-email').value.trim(),
+    phone:    document.getElementById('f-phone').value.trim(),
+    course:   document.getElementById('f-course').value,
+    semester: document.getElementById('f-semester').value,
+    cgpa:     parseFloat(document.getElementById('f-cgpa').value) || 0,
+  };
+  if (!body.name || !body.roll_no || !body.email || !body.course || !body.semester) {
+    showToast('Please fill all required fields', 'error'); return;
+  }
+  const method = editingId ? 'PUT' : 'POST';
+  const path   = editingId ? `/students/${editingId}` : '/students';
+  const d      = await apiFetch(path, { method, body: JSON.stringify(body) });
+  if (d.success) {
+    showToast(d.message);
+    closeModal();
+    loadStudents();
+    loadStats();
+  } else {
+    showToast(d.error, 'error');
+  }
+}
+
+// ── DELETE ────────────────────────────────────────
+async function deleteStudent(id, name) {
+  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  const d = await apiFetch(`/students/${id}`, { method: 'DELETE' });
+  if (d.success) { showToast(d.message); loadStudents(); loadStats(); }
+  else showToast(d.error, 'error');
+}
+
+// ── CLOSE ON BACKDROP ─────────────────────────────
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+// ── INIT ──────────────────────────────────────────
+loadStudents();
+loadStats();
+</script>
+</body>
+</html>
